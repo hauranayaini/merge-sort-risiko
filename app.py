@@ -137,7 +137,11 @@ with tab2:
         ax.plot(b1["n"], b1["waktu_detik"], "o-", label="Waktu terukur")
         ax.plot(b1["n"], cst * b1["n_log2_n"], "--", label="Kurva teoretis c·n·log n")
         ax.set_xlabel("n"); ax.set_ylabel("Waktu (detik)"); ax.legend(); ax.grid(alpha=.3)
-        st.pyplot(fig); st.dataframe(b1, hide_index=True, width="stretch")
+        st.pyplot(fig)
+        tampil = b1.copy()
+        tampil["waktu_ms"] = tampil["waktu_detik"] * 1000
+        tampil["ns_per_nlogn"] = tampil["waktu_per_nlogn"] * 1e9
+        st.dataframe(tampil[["n", "waktu_ms", "n_log2_n", "ns_per_nlogn"]].round(2), hide_index=True, width="stretch")
 
         n = min(50000, len(pasangan)); acak = random.sample(pasangan, n)
         terurut = sorted(acak, key=lambda p: p[0], reverse=True)
