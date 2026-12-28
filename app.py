@@ -119,7 +119,7 @@ st.markdown("""
 .kepala h1 {color: #ffffff; margin: 0; padding: 0;}
 .kepala p {color: #dbeafe; margin: 8px 0 0;}
 [data-testid="stSidebar"] {background: #0b1f4d;}
-[data-testid="stSidebar"] h2, [data-testid="stSidebar"] label, [data-testid="stSidebar"] label p, [data-testid="stSidebar"] [data-testid="stSliderThumbValue"] {color: #ffffff;}
+[data-testid="stSidebar"] h2, [data-testid="stSidebar"] label, [data-testid="stSidebar"] label p, [data-testid="stSidebar"] [data-testid="stWidgetLabel"] *, [data-testid="stSidebar"] [data-testid="stSliderThumbValue"] {color: #ffffff;}
 [data-testid="stMetric"] {background: #12336f; border-radius: 14px; padding: 14px 16px; border-bottom: 5px solid #38bdf8;}
 [data-testid="stMetric"] * {color: #ffffff;}
 [data-testid="stMetricValue"], [data-testid="stMetricValue"] * {font-size: 1.6rem;}
@@ -141,11 +141,17 @@ with st.sidebar:
     else:
         df = data_demo(); sumber = "data demo (sintetis, bukan data pasien sungguhan)"
     st.header("2. Bobot indikator")
-    bobot = {}
-    for k, label, w, _ in FITUR:
-        ada = k in df.columns
-        bobot[k] = st.slider(label, 0, 100, w, disabled=not ada,
-                             help=None if ada else f"Kolom '{k}' tidak ada di CSV")
+    if st.toggle("Ubah bobot (percobaan)"):
+        bobot = {}
+        for k, label, w, _ in FITUR:
+            ada = k in df.columns
+            bobot[k] = st.slider(label, 0, 100, w, disabled=not ada,
+                                 help=None if ada else f"Kolom '{k}' tidak ada di CSV")
+        st.markdown("<div style='color:#fff'>Matikan tombol untuk kembali ke bobot awal.</div>", unsafe_allow_html=True)
+    else:
+        bobot = {k: w for k, _, w, _ in FITUR}  # bobot awal
+        for _, label, w, _ in FITUR:
+            st.markdown(f"<div style='color:#fff'>{label}: <b>{w}%</b></div>", unsafe_allow_html=True)
 
 skor, dipakai = hitung_skor(df, bobot)
 if skor is None:
