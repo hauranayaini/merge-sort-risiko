@@ -9,7 +9,7 @@ import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
 
-st.set_page_config(page_title="Merge Sort - Ranking Risiko Diabetes", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Merge Sort - Ranking Risiko Diabetes", layout="wide")
 
 # (nama kolom, label, bobot awal, arah) arah +1: nilai tinggi = berisiko, -1: nilai tinggi = protektif
 FITUR = [
@@ -113,23 +113,7 @@ def ukur_waktu(func, data, ulang=7):
     return t_min
 
 # ---------------- Tampilan ----------------
-st.markdown("""
-<style>
-.kepala {background: linear-gradient(135deg, #0b1f4d, #1d4ed8 70%, #38bdf8); border-radius: 18px; padding: 28px 32px; margin-bottom: 18px;}
-.kepala h1 {color: #ffffff; margin: 0; padding: 0;}
-.kepala p {color: #dbeafe; margin: 8px 0 0;}
-[data-testid="stSidebar"] {background: #0b1f4d;}
-[data-testid="stSidebar"] h2, [data-testid="stSidebar"] label, [data-testid="stSidebar"] label p, [data-testid="stSidebar"] [data-testid="stWidgetLabel"] *, [data-testid="stSidebar"] [data-testid="stSliderThumbValue"] {color: #ffffff;}
-[data-testid="stMetric"] {background: #12336f; border-radius: 14px; padding: 14px 16px; border-bottom: 5px solid #38bdf8;}
-[data-testid="stMetric"] * {color: #ffffff;}
-[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {font-size: 1.6rem;}
-</style>
-<div class="kepala">
-<h1>📊 Merge Sort pada Ranking Risiko Diabetes</h1>
-<p>Tugas Besar Analisis Kompleksitas Algoritma · Topik 16 · Diabetes Health Indicators Dataset</p>
-</div>
-""", unsafe_allow_html=True)
-
+BIRU, BIRU_MUDA = "#101c9e", "#7f9cf5"
 with st.sidebar:
     st.header("1. Data")
     file = st.file_uploader("Unggah CSV dataset", type="csv")
@@ -141,102 +125,117 @@ with st.sidebar:
     else:
         df = data_demo(); sumber = "data demo (sintetis, bukan data pasien sungguhan)"
     st.header("2. Bobot indikator")
-    if st.toggle("Ubah bobot (percobaan)"):
-        bobot = {}
-        for k, label, w, _ in FITUR:
-            ada = k in df.columns
-            bobot[k] = st.slider(label, 0, 100, w, disabled=not ada,
-                                 help=None if ada else f"Kolom '{k}' tidak ada di CSV")
-        st.markdown("<div style='color:#fff'>Matikan tombol untuk kembali ke bobot awal.</div>", unsafe_allow_html=True)
-    else:
-        bobot = {k: w for k, _, w, _ in FITUR}  # bobot awal
-        for _, label, w, _ in FITUR:
-            st.markdown(f"<div style='color:#fff'>{label}: <b>{w}%</b></div>", unsafe_allow_html=True)
+    ubah = st.toggle("Ubah bobot (percobaan)")
+    bobot = {}
+    for k, label, w, _ in FITUR:
+        if ubah:
+            bobot[k] = st.slider(label, 0, 100, w, disabled=k not in df.columns)
+        else:
+            bobot[k] = w
+            st.markdown(f"{label}: **{w}%**")
 
 skor, dipakai = hitung_skor(df, bobot)
 if skor is None:
-    st.error("Tidak ada kolom indikator yang cocok atau semua bobot 0. Cek nama kolom CSV dan bobot.")
+    st.error("Tidak ada kolom indikator yang cocok atau semua bobot 0.")
     st.stop()
 
 pasangan = list(zip(skor.tolist(), range(len(df))))
 t0 = time.perf_counter(); urut_rec = merge_sort_recursive(pasangan); dt_rec = time.perf_counter() - t0
-t1 = time.perf_counter(); urut_itr = merge_sort_iterative(pasangan); dt_itr = time.perf_counter() - t1
+t0 = time.perf_counter(); urut_itr = merge_sort_iterative(pasangan); dt_itr = time.perf_counter() - t0
 ref = sorted(pasangan, key=lambda p: p[0], reverse=True)
-
-idx_rec = [p[1] for p in urut_rec]
-idx_itr = [p[1] for p in urut_itr]
-idx_ref = [p[1] for p in ref]
-cocok = (idx_rec == idx_ref) and (idx_itr == idx_ref)
-
-rank = df.iloc[idx_rec].copy()
-rank.insert(0, "skor_risiko", skor[idx_rec].round(2))
+cocok = urut_rec == ref and urut_itr == ref
+idx = [p[1] for p in urut_rec]
+n = len(df)
+rank = df.iloc[idx].copy()
+rank.insert(0, "skor_risiko", skor[idx].round(2))
 rank.insert(0, "peringkat", range(1, len(rank) + 1))
+depan = ["peringkat", "skor_risiko"] + dipakai
+rank = rank[depan + [k for k in rank.columns if k not in depan]]
 
-st.write(f"Sumber data: **{sumber}** · kolom dipakai: `{', '.join(dipakai)}`")
+st.markdown("""<style>
+.hero {background: repeating-linear-gradient(90deg, rgba(255,255,255,0) 0 34px, rgba(255,255,255,.07) 68px), linear-gradient(180deg, #05083d 0%, #101c9e 65%, #4f7df0 100%);
+  border-radius: 20px; padding: 40px 24px 30px; text-align: center; margin-bottom: 18px;}
+.hero h1 {color: #fff; font-size: 2.5rem; line-height: 1.2; padding: 0;}
+.hero p {color: #cdd6ff; margin: 12px 0 26px;}
+.angka {display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;}
+.apung {background: #fff; border-radius: 16px; padding: 14px 22px; min-width: 170px; text-align: left;}
+.apung span {display: block; color: #5b6385; font-size: .85rem;}
+.apung b {color: #101c9e; font-size: 1.8rem;}
+.fitur {display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px;}
+.fitur div {background: #fff; border: 1px solid #dfe4f6; border-radius: 14px; padding: 18px; color: #4a5275; font-size: .9rem;}
+.fitur b {display: block; color: #0b1266; font-size: 1.05rem; margin-bottom: 6px;}
+.fitur div:first-child {background: #101c9e; border-color: #101c9e; color: #dbe1ff;}
+.fitur div:first-child b {color: #fff;}
+[data-testid="stMetric"] {background: #eef1ff; border-radius: 14px; padding: 12px 16px;}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {font-size: 1.5rem; color: #101c9e;}
+</style>""", unsafe_allow_html=True)
+st.markdown(f"""<div class="hero">
+<h1>Ranking Risiko Diabetes<br>dengan Merge Sort</h1>
+<p>Tugas Besar Analisis Kompleksitas Algoritma, Topik 16</p>
+<div class="angka">
+<div class="apung"><span>Data diurutkan</span><b>{len(df):,}</b></div>
+<div class="apung"><span>Skor tertinggi</span><b>{skor[idx[0]]:.1f}</b></div>
+<div class="apung"><span>Kompleksitas</span><b>O(n log n)</b></div>
+</div></div>
+<div class="fitur">
+<div><b>Skor risiko</b>Tujuh indikator kesehatan digabung menjadi satu angka 0-100.</div>
+<div><b>Merge Sort</b>Skor diurutkan dengan versi rekursif dan iteratif.</div>
+<div><b>Ranking</b>Skor tertinggi menempati peringkat 1.</div>
+<div><b>Uji waktu</b>Kedua versi dibandingkan dengan teori n log n.</div>
+</div>""", unsafe_allow_html=True)
+
+st.write(f"Sumber data: **{sumber}**. Kolom dipakai: {', '.join(dipakai)}.")
 tab1, tab2, tab3 = st.tabs(["Ranking", "Benchmark", "Cara kerja"])
-
 with tab1:
     c = st.columns(4)
     c[0].metric("Jumlah record", f"{len(df):,}")
     c[1].metric("Waktu Rekursif / Iteratif", f"{dt_rec*1000:.0f} / {dt_itr*1000:.0f} ms")
     c[2].metric("Verifikasi vs sorted()", "Cocok" if cocok else "Beda!")
-    c[3].metric("Skor tertinggi", f"{skor[idx_rec[0]]:.1f}")
+    c[3].metric("Skor tertinggi", f"{skor[idx[0]]:.1f}")
     n_top = st.selectbox("Tampilkan pasien risiko tertinggi", [10, 20, 50, 100], index=1)
     st.dataframe(rank.head(n_top), width="stretch", hide_index=True)
     st.subheader("Distribusi skor risiko")
-    fig, ax = plt.subplots(figsize=(7, 2.6)); ax.hist(skor, bins=50)
+    fig, ax = plt.subplots(figsize=(7, 2.6)); ax.hist(skor, bins=50, color=BIRU)
     ax.set_xlabel("Skor risiko (0-100)"); ax.set_ylabel("Jumlah pasien"); st.pyplot(fig)
-    st.download_button("Unduh ranking lengkap (CSV)", rank.to_csv(index=False).encode(),
-                       "ranking_risiko.csv", "text/csv")
-
+    st.download_button("Unduh ranking lengkap (CSV)", rank.to_csv(index=False).encode(), "ranking_risiko.csv", "text/csv")
 with tab2:
-    st.write("Membandingkan waktu **Merge Sort Rekursif** vs **Merge Sort Iteratif** hingga $n = 10.000$ beserta kurva teoretis $c \\cdot n \\log n$.")
-    if st.button("Jalankan benchmark"):
+    st.write("Membandingkan waktu **Merge Sort Rekursif** vs **Merge Sort Iteratif** beserta kurva teoretis $c \\cdot n \\log n$.")
+    besar = st.checkbox("Uji sampai 100.000 data (lebih lama)")
+    if st.button("Jalankan benchmark", type="primary"):
         random.seed(42)
-        ukuran = [n for n in [1, 10, 20, 50, 100, 500, 1000, 2500, 5000, 10000] if n <= len(pasangan)]
+        ukuran = [1, 10, 20, 50, 100, 500, 1000, 2500, 5000, 10000] + ([25000, 50000, 100000] if besar else [])
+        ukuran = [u for u in ukuran if u <= n]
         baris, bar = [], st.progress(0)
-        for i, n in enumerate(ukuran):
-            sampel = random.sample(pasangan, n)
-            t_rec = ukur_waktu(merge_sort_recursive, sampel)
-            t_itr = ukur_waktu(merge_sort_iterative, sampel)
-            nl = n * math.log2(n) if n > 1 else 1.0
-            baris.append({
-                "n": n,
-                "rekursif_detik": t_rec,
-                "iteratif_detik": t_itr,
-                "selisih_detik": t_rec - t_itr,
-                "n_log2_n": nl,
-            })
-            bar.progress((i + 1) / len(ukuran))
-
-        b1 = pd.DataFrame(baris)
-        valid = b1[b1["n"] > 1]
-        cst = (valid["rekursif_detik"] / valid["n_log2_n"]).mean() if not valid.empty else 0.0
-
-        fig, ax = plt.subplots(figsize=(7.5, 4))
-        ax.plot(b1["n"], b1["rekursif_detik"], "o-", label="Rekursif (top-down)")
-        ax.plot(b1["n"], b1["iteratif_detik"], "s-", label="Iteratif (bottom-up)")
-        if cst > 0:
-            ax.plot(b1["n"], cst * b1["n_log2_n"], "--", label="Teoretis c·n·log n (fit rekursif)")
-            cst_itr = (valid["iteratif_detik"] / valid["n_log2_n"]).mean()
-            ax.plot(b1["n"], cst_itr * b1["n_log2_n"], ":", label="Teoretis c·n·log n (fit iteratif)")
+        for j, u in enumerate(ukuran):
+            sampel = random.sample(pasangan, u)
+            ulang = 7 if u <= 10000 else 3
+            baris.append({"n": u, "rekursif_detik": ukur_waktu(merge_sort_recursive, sampel, ulang),
+                          "iteratif_detik": ukur_waktu(merge_sort_iterative, sampel, ulang),
+                          "n_log2_n": u * math.log2(u) if u > 1 else 1.0})
+            baris[-1]["selisih_detik"] = baris[-1]["rekursif_detik"] - baris[-1]["iteratif_detik"]
+            bar.progress((j + 1) / len(ukuran))
+        b1 = pd.DataFrame(baris)[["n", "rekursif_detik", "iteratif_detik", "selisih_detik", "n_log2_n"]]
+        v = b1[b1["n"] > 1]
+        fig, ax = plt.subplots(figsize=(7.5, 3.6))
+        ax.plot(b1["n"], b1["rekursif_detik"], "o-", color=BIRU_MUDA, label="Rekursif (top-down)")
+        ax.plot(b1["n"], b1["iteratif_detik"], "s-", color=BIRU, label="Iteratif (bottom-up)")
+        c = (v["rekursif_detik"] / v["n_log2_n"]).mean()
+        ax.plot(b1["n"], c * b1["n_log2_n"], "--", color="gray", label="Teoretis c·n·log n (fit rekursif)")
+        c_itr = (v["iteratif_detik"] / v["n_log2_n"]).mean()
+        ax.plot(b1["n"], c_itr * b1["n_log2_n"], ":", color="#999999", label="Teoretis c·n·log n (fit iteratif)")
         ax.set_xlabel("n"); ax.set_ylabel("Waktu (detik)"); ax.legend(); ax.grid(alpha=.3)
         st.pyplot(fig)
         st.dataframe(b1, hide_index=True, width="stretch")
-
-        n_kasus = min(10000, len(pasangan))
-        acak = random.sample(pasangan, n_kasus)
-        terurut = sorted(acak, key=lambda p: p[0], reverse=True)
-        buruk = kasus_terburuk(terurut)
-        kasus = pd.DataFrame({
-            "kasus": ["acak", "sudah terurut", "terbalik", "terburuk"],
-            "rekursif_detik": [ukur_waktu(merge_sort_recursive, acak), ukur_waktu(merge_sort_recursive, terurut), ukur_waktu(merge_sort_recursive, terurut[::-1]), ukur_waktu(merge_sort_recursive, buruk)],
-            "iteratif_detik": [ukur_waktu(merge_sort_iterative, acak), ukur_waktu(merge_sort_iterative, terurut), ukur_waktu(merge_sort_iterative, terurut[::-1]), ukur_waktu(merge_sort_iterative, buruk)],
-        })
-        st.subheader(f"Empat jenis input (n = {n_kasus:,})")
-        st.bar_chart(kasus.set_index("kasus"), stack=False)
+        m = min(10000, n)
+        acak = random.sample(pasangan, m)
+        urut = sorted(acak, key=lambda p: p[0], reverse=True)
+        kasus = {"acak": acak, "sudah terurut": urut, "terbalik": urut[::-1], "terburuk": kasus_terburuk(urut)}
+        st.subheader(f"Empat jenis input (n = {m:,})")
+        hasil = pd.DataFrame({"kasus": list(kasus),
+            "iteratif_detik": [ukur_waktu(merge_sort_iterative, d) for d in kasus.values()],
+            "rekursif_detik": [ukur_waktu(merge_sort_recursive, d) for d in kasus.values()]})
+        st.bar_chart(hasil.set_index("kasus"), stack=False, color=[BIRU, BIRU_MUDA])
         st.caption("Pertumbuhan tetap Θ(n log n) untuk kasus terbaik, rata-rata, dan terburuk pada kedua versi.")
-
 with tab3:
     st.markdown("""
 **Ide:** membandingkan dua implementasi Merge Sort menurun (skor tertinggi = peringkat 1):
@@ -247,11 +246,12 @@ with tab3:
 """)
     if st.button("Acak contoh 8 skor") or "contoh" not in st.session_state:
         st.session_state["contoh"] = [random.randint(10, 99) for _ in range(8)]
-    arr = st.session_state["contoh"]; log = []
+    arr, log = st.session_state["contoh"], []
     def ms(x):
         if len(x) < 2: return x
-        m = len(x) // 2; l, r = ms(x[:m]), ms(x[m:]); o = merge_desc([(v, 0) for v in l], [(v, 0) for v in r])
-        o = [v for v, _ in o]; log.append(f"gabung {l} + {r} → **{o}**"); return o
+        t = len(x) // 2; l, r = ms(x[:t]), ms(x[t:])
+        o = [p[0] for p in merge_desc([(q, 0) for q in l], [(q, 0) for q in r])]
+        log.append(f"gabung {l} + {r} → **{o}**"); return o
     ms(arr)
     st.write(f"Input: `{arr}`")
-    for i, s in enumerate(log, 1): st.write(f"{i}. {s}")
+    for j, x in enumerate(log, 1): st.write(f"{j}. {x}")
