@@ -187,11 +187,12 @@ st.markdown(f"""<div class="hero">
 st.write(f"Sumber data: **{sumber}**. Kolom dipakai: {', '.join(dipakai)}.")
 tab1, tab2, tab3 = st.tabs(["Ranking", "Benchmark", "Cara kerja"])
 with tab1:
-    c = st.columns(4)
+    if not cocok:
+        st.error("Hasil urutan berbeda dengan sorted().")
+    c = st.columns(3)
     c[0].metric("Jumlah record", f"{len(df):,}")
     c[1].metric("Waktu Rekursif / Iteratif", f"{dt_rec*1000:.0f} / {dt_itr*1000:.0f} ms")
-    c[2].metric("Verifikasi vs sorted()", "Cocok" if cocok else "Beda!")
-    c[3].metric("Skor tertinggi", f"{skor[idx[0]]:.1f}")
+    c[2].metric("Skor tertinggi", f"{skor[idx[0]]:.1f}")
     n_top = st.selectbox("Tampilkan pasien risiko tertinggi", [10, 20, 50, 100], index=1)
     st.dataframe(rank.head(n_top), width="stretch", hide_index=True)
     st.subheader("Distribusi skor risiko")
