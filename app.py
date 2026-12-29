@@ -193,7 +193,7 @@ with tab1:
     c[0].metric("Jumlah record", f"{len(df):,}")
     c[1].metric("Waktu Rekursif / Iteratif", f"{dt_rec*1000:.0f} / {dt_itr*1000:.0f} ms")
     c[2].metric("Skor tertinggi", f"{skor[idx[0]]:.1f}")
-    n_top = st.selectbox("Tampilkan pasien risiko tertinggi", [10, 20, 50, 100], index=1)
+    n_top = st.number_input("Tampilkan pasien risiko tertinggi", 1, 1000, 20)
     st.dataframe(rank.head(n_top), width="stretch", hide_index=True)
     st.subheader("Distribusi skor risiko")
     fig, ax = plt.subplots(figsize=(7, 2.6)); ax.hist(skor, bins=50, color=BIRU)
